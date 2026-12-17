@@ -38,6 +38,10 @@ Apply these to every code change. For trivial edits (typos, one-liners), use jud
 - NEVER write unit tests after you write code. 
 - Highly prefer E2E tests as the sole testing mechanism. Use them to verify complex features work. At the end of E2E tests, produce a verifiable and repeatable artifact. 
 - If you must test a system in isolation, FIRST write all the ways it could fail, THEN write the code.
+- Test behavior through the public interface, not implementation details. No asserting on mocks being called unless the call IS the behavior.
+- Write the fewest tests that cover: happy path, meaningful edge cases, and each bug fix. Prefer parameterized tests over copies.
+- Don't test library/framework code, constants, trivial getters, or types the compiler already checks.
+- Test code should rarely exceed the code under test; if it does, stop and ask.
 
 ## Shell output rules
 - Never dump full logs. Use `tail -n 50 <file>` or `grep -n -E "ERROR|WARN|Exception" <file> | tail -n 30`.
