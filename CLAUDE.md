@@ -38,3 +38,13 @@ Apply these to every code change. For trivial edits (typos, one-liners), use jud
 - NEVER write unit tests after you write code. 
 - Highly prefer E2E tests as the sole testing mechanism. Use them to verify complex features work. At the end of E2E tests, produce a verifiable and repeatable artifact. 
 - If you must test a system in isolation, FIRST write all the ways it could fail, THEN write the code.
+
+## Shell output rules
+- Never dump full logs. Use `tail -n 50 <file>` or `grep -n -E "ERROR|WARN|Exception" <file> | tail -n 30`.
+- Start dev servers in the background with output to a file:
+  `npm run dev > /tmp/dev.log 2>&1 &`. Then check only `tail -n 30 /tmp/dev.log`.
+- Tests: run one file, not the suite: `pytest path/to/test_x.py -q` / `npx vitest run <file> --reporter=dot`.
+  Run the full suite only when asked, with `-q`, and report only failures.
+- Use quiet flags: `npm ci --silent`, `eslint --quiet`, `git log --oneline -n 15`, `git diff --stat` before a full diff.
+- Search before reading: `rg -n <symbol>`, then read the file with offset/limit. Never `cat` large files, lockfiles or minified files.
+- If a job will print a lot (log triage, full test runs, a big build), do it in a subagent and return only a summary.
