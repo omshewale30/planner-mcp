@@ -35,13 +35,13 @@ Apply these to every code change. For trivial edits (typos, one-liners), use jud
 - Write or update tests for any changed behavior. Test behavior, not implementation details.
 - Leave the code you touched at least as clean as you found it.
 ### Testing
-- NEVER write unit tests after you write code. 
-- Highly prefer E2E tests as the sole testing mechanism. Use them to verify complex features work. At the end of E2E tests, produce a verifiable and repeatable artifact. 
-- If you must test a system in isolation, FIRST write all the ways it could fail, THEN write the code.
-- Test behavior through the public interface, not implementation details. No asserting on mocks being called unless the call IS the behavior.
-- Write the fewest tests that cover: happy path, meaningful edge cases, and each bug fix. Prefer parameterized tests over copies.
-- Don't test library/framework code, constants, trivial getters, or types the compiler already checks.
-- Test code should rarely exceed the code under test; if it does, stop and ask.
+- Write the test first and watch it fail for the right reason, then write the code. A bug fix starts with a test that reproduces the bug.
+- Prefer E2E or integration tests through the real path, one per critical flow, and end each E2E run with a verifiable, repeatable artifact. Test a unit in isolation only when the real path cannot reach its cases: list the ways it could fail, then test only the ones that matter.
+- Write the fewest tests that cover the happy path, the edge cases that matter, and each bug fix. Do not repeat at one level what another level already covers. Prefer one parameterized test over copies.
+- Test behavior through the public interface, not implementation details. Do not assert that a mock was called unless the call is the behavior.
+- Do not test library or framework code, constants, trivial getters, or types the compiler already checks.
+- The tests you add for a change should rarely exceed the code that change adds; shared harnesses and fixtures do not count. If they would, stop and ask.
+- Never weaken, skip or delete a test to get to green. If a test looks wrong, stop and say so.
 
 ## Shell output rules
 - Never dump full logs. Use `tail -n 50 <file>` or `grep -n -E "ERROR|WARN|Exception" <file> | tail -n 30`.
