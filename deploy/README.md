@@ -6,13 +6,17 @@ The stdio mode for Claude desktop on this Mac is unchanged and still works.
 
 ## How sign-in stays on
 
-Microsoft sign-in still happens on the laptop (`uv run planner-mcp login`), because UNC allows only the browser flow. `deploy/reseed-signin.sh` copies the resulting token cache onto the server's persistent volume. From then on the server refreshes the token by itself and writes it back to the volume, about every hour while it is used. It keeps working until Microsoft ends the sign-in: a password change, a Conditional Access re-check, or roughly 90 days without any use. Then tool calls return `"Not signed in"` and you run:
+Microsoft sign-in happens on the laptop (`uv run planner-mcp login`), because UNC allows only the browser flow. The first deploy copies the resulting sign-in onto the server's persistent volume. From then on the server refreshes the token by itself and writes it back to the volume, about every hour while it is used.
+
+It keeps working until Microsoft ends the sign-in, which in practice happens every few days (Microsoft signs you out of all sessions at once). Tool calls then return `"Not signed in"` with Microsoft's `AADSTS` reason.
+
+Once, put the https URL `deploy.sh` printed in your shell profile next to the API key:
 
 ```bash
-uv run planner-mcp login && deploy/reseed-signin.sh
+export PLANNER_MCP_URL=https://<route host>/mcp
 ```
 
-No rebuild or restart is needed.
+Then, whenever the server reports `"Not signed in"`, run `uv run planner-mcp login`. It opens the browser for the UNC sign-in and sends the new sign-in to the server: no `oc`, rebuild or restart. The server refuses a sign-in for another app, tenant or account; `deploy/reseed-signin.sh` replaces it regardless. Without `PLANNER_MCP_URL`, `login` signs in on the laptop only.
 
 ## First deploy
 
@@ -25,7 +29,7 @@ No rebuild or restart is needed.
    4. copies your sign-in onto it
    5. prints the URL
 
-   Step 4 runs only on the first deploy. After that the server's sign-in is the live copy, and only `deploy/reseed-signin.sh` replaces it.
+   Step 4 runs only on the first deploy. After that the server's sign-in is the live copy, and `uv run planner-mcp login` replaces it (see above).
 
 Re-run `deploy/deploy.sh` after pushing to `main` to ship new code. It keeps the API key.
 
@@ -81,10 +85,11 @@ uv run python e2e/container_check.py
 It builds the image and runs it the way OpenShift does: a random non-root user, a writable `/data`, and the config mounted read-only. It then checks, against the real board and GitHub using read-only tools:
 
 - the server refuses to start without a key
-- requests with no key or a wrong key get 401
+- requests with no key or a wrong key, and sign-in uploads with no key, get 401; uploads to a plain `http://` URL are refused
 - all 15 tools are listed behind a non-localhost hostname
-- a call with no sign-in returns a clear error
-- after the sign-in is copied in, the same running server reads the board and GitHub
+- a call with no sign-in returns a clear error, and a dead sign-in returns Microsoft's `AADSTS` reason
+- after the sign-in is uploaded the way `planner-mcp login` does it, the same running server reads the board and GitHub, and the file is owner-only
 - the server writes the refreshed token back to the volume
+- uploads that are not a sign-in, or are for another app, tenant or account, are refused and leave the server's sign-in untouched
 
 The report is written to `e2e/out/container-check.json`.
