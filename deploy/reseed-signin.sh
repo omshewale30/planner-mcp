@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Copy this laptop's Microsoft sign-in to the deployed server. Run after
-# `uv run planner-mcp login` whenever the server reports "Not signed in"
-# (a password change or a Conditional Access re-check ends the old sign-in).
-# The running server picks the new file up on its next call; no restart needed.
+# Copy this laptop's Microsoft sign-in onto the deployed server's volume with `oc cp`.
+# deploy.sh runs it on the first deploy, when the server has no sign-in yet. To sign in
+# again later, use `uv run planner-mcp login` with PLANNER_MCP_URL set (deploy/README.md);
+# run this by hand only to replace the server's sign-in with a different account.
 set -euo pipefail
 
 APP=planner-mcp

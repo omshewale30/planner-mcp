@@ -8,6 +8,7 @@ Config: ~/.config/planner-mcp/config.yaml  (see config.example.yaml)
 from __future__ import annotations
 
 import logging
+import os
 import sys
 from typing import Any
 
@@ -282,7 +283,8 @@ def set_issue_fields(issue: str, fields: dict[str, str]) -> dict:
 
 
 def login() -> int:
-    """`planner-mcp login`: sign in (browser), verify the plan and GitHub, print a summary.
+    """`planner-mcp login`: sign in (browser), verify the plan and GitHub, print a summary,
+    and copy the sign-in to the hosted server when PLANNER_MCP_URL is set.
     This is the only mode meant for a terminal; plain `planner-mcp` speaks MCP on stdio and
     is started by Claude desktop, not by hand."""
     cfg = cfgmod.load()
@@ -305,8 +307,24 @@ def login() -> int:
             file=err,
         )
     _github_check(cfg, err)
+    _upload_signin(cfg, err)
     print("OK. Add the server to Claude desktop; see README.", file=err)
     return 0
+
+
+def _upload_signin(cfg: cfgmod.Config, err) -> None:
+    """Copy the fresh sign-in to the hosted server, when PLANNER_MCP_URL names one."""
+    server_url = os.environ.get(remote.SERVER_URL_ENV, "").strip()
+    if not server_url:
+        return
+    api_key = os.environ.get(remote.API_KEY_ENV, "").strip()
+    if not api_key:
+        raise remote.SigninUploadFailed(
+            f"{remote.SERVER_URL_ENV} is set but {remote.API_KEY_ENV} is not; the server "
+            "accepts a sign-in only with its API key."
+        )
+    reply = remote.upload_signin(server_url, api_key, cfg.token_cache.read_text())
+    print(f"Hosted server ({server_url}): {reply}", file=err)
 
 
 def _github_check(cfg: cfgmod.Config, err) -> None:
